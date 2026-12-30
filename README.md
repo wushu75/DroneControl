@@ -4,6 +4,8 @@ A Flight Control-style air traffic game for the browser, in vanilla TypeScript a
 
 Drag from a drone to draw its route, and finish inside the pad that matches it. Each landing scores 1 point. A collision or an empty battery ends the run. Routes that touch a red no-fly zone are rejected.
 
+Play it at https://wushu75.github.io/DroneControl/. Every push to `main` is tested, built and published there by `.github/workflows/pages.yml`.
+
 ## Run it
 
 ```sh
