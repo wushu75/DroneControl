@@ -1,4 +1,5 @@
 import { GRAB_PIXELS, GRAB_RADIUS } from './config.ts';
+import { dailyRandom, dayName, readAttempt, readDaily, saveAttempt, today, untilNext } from './daily.ts';
 import { clamp } from './geometry.ts';
 import type { Vec } from './geometry.ts';
 import { Game } from './game.ts';
@@ -11,6 +12,7 @@ const canvas = el<HTMLCanvasElement>('sky');
 const panel = el('panel');
 const hud = el('hud');
 const action = el<HTMLButtonElement>('action');
+const other = el<HTMLButtonElement>('other');
 const pauseButton = el<HTMLButtonElement>('pause');
 const text = (id: string, value: string | number): void => {
   const node = el(id);
@@ -54,40 +56,105 @@ function saveBest(score: number): void {
   } catch { /* As above. */ }
 }
 
-// ---- Challenge: a friend's link carries the score to beat ------------------
+// ---- Mode: a regular game or the daily challenge ----------------------------
 
-const target = readChallenge(location.search);
-el('goal').hidden = !target;
-if (target) {
-  text('goal-score', target);
-  text('title', `Can you beat ${target}?`);
-  text('message', `A friend landed ${plural(target)}. Drag from a drone to draw its route, and finish inside the pad that matches it.`);
-  text('action', 'Accept challenge');
-}
+const linkDay = readDaily(location.search);
+const linkScore = readChallenge(location.search);
+/** The date of the daily challenge on screen, or '' in a regular game. */
+let day = linkDay === null ? '' : today();
+
+/** The score to beat from a friend's link. It only counts in the game that the link was for. */
+const target = (): number => (day === (linkDay ?? '') ? linkScore : 0);
 
 // ---- Panel: start, paused, game over ---------------------------------------
 
+const HOW = 'Drag from a drone to draw its route, and finish inside the pad that matches it.';
 let paused = false;
 let overFor = 0;
+/** The score last saved for the daily attempt being flown. */
+let saved = 0;
 const share = new SharePanel(el('share'));
 
 function show(kind: 'start' | 'paused' | 'over'): void {
   panel.dataset.kind = kind;
   panel.hidden = false;
+  other.hidden = kind === 'paused';
   if (kind === 'paused') {
     text('title', 'Paused');
-    text('message', 'Your drones are holding.');
+    text('message', day ? 'Your drones are holding. Leaving now uses up your daily attempt.' : 'Your drones are holding.');
     text('action', 'Resume');
-  } else if (kind === 'over') {
+  } else if (day) {
+    showDaily(kind);
+  } else {
+    showRegular(kind);
+  }
+  action.focus({ preventScroll: true });
+}
+
+function showRegular(kind: 'start' | 'over'): void {
+  const goal = target();
+  if (kind === 'over') {
     text('title', game.crash === 'battery' ? 'Battery empty' : 'Mid-air collision');
     const isBest = game.score > best;
     if (isBest) saveBest(game.score);
     const record = isBest ? 'That is a new best.' : `Your best is ${best}.`;
-    text('message', `You landed ${plural(game.landed)}. ${target ? `${challengeResult(game.score, target)} ` : ''}${record}`);
-    share.show(game);
+    text('message', `You landed ${plural(game.landed)}. ${goal ? `${challengeResult(game.score, goal)} ` : ''}${record}`);
+    share.show({ score: game.score, day }, game);
     text('action', 'Fly again');
+  } else {
+    text('title', goal ? `Can you beat ${goal}?` : 'Drone Control');
+    text('message', goal ? `A friend landed ${plural(goal)}. ${HOW}` : HOW);
+    text('action', goal ? 'Accept challenge' : 'Start flying');
   }
-  action.focus({ preventScroll: true });
+  const date = today();
+  const score = readAttempt(date);
+  text('other', score === null ? `Daily challenge, ${dayName(date, true)}` : `Today's daily: ${score} landed`);
+}
+
+/** 'over' shows the run that just ended, or the saved result if today's attempt was flown earlier. */
+function showDaily(kind: 'start' | 'over'): void {
+  const goal = target();
+  const flown = game.phase === 'over';
+  const score = flown ? game.score : readAttempt(day) ?? 0;
+  if (kind === 'over') {
+    text('title', !flown ? `Daily: ${score} landed` : game.crash === 'battery' ? 'Battery empty' : 'Mid-air collision');
+    text('message', `You landed ${plural(score)} in the daily challenge for ${dayName(day)}. ${
+      goal ? `${challengeResult(score, goal)} ` : ''}The next one starts in ${untilNext()}.`);
+    share.show({ score, day }, flown ? game : null);
+    text('action', 'Play a regular game');
+    other.hidden = true;
+    return;
+  }
+  const once = 'Everyone gets the same map and drones today, and you get one attempt.';
+  text('title', goal ? `Can you beat ${goal}?` : 'Daily challenge');
+  text('message', goal ? `A friend landed ${plural(goal)} in the daily challenge for ${dayName(day)}. ${once}`
+    : linkDay && linkDay !== day ? `Your link was for ${dayName(linkDay)}. This is the challenge for ${dayName(day)}. ${once}`
+    : `${dayName(day)}. ${once}`);
+  text('action', 'Start daily challenge');
+  text('other', 'Play a regular game');
+}
+
+/** Offer today's challenge, or its result if this device has already flown it. */
+function openDaily(): void {
+  day = today();
+  if (game.phase === 'over') game.phase = 'ready';
+  show(readAttempt(day) === null ? 'start' : 'over');
+}
+
+function fly(): void {
+  if (day) {
+    // The date may have changed, or another tab may have flown, since the panel opened.
+    if (day !== today() || readAttempt(day) !== null) return openDaily();
+    saveAttempt(day, saved = 0);
+  }
+  game.start(day ? dailyRandom(day) : undefined);
+  renderer.reset();
+  overFor = 0;
+  el('date').hidden = !day;
+  if (day) text('date-day', dayName(day, true));
+  el('goal').hidden = !target();
+  text('goal-score', target());
+  panel.hidden = true;
 }
 
 function setPaused(value: boolean): void {
@@ -103,10 +170,14 @@ function setPaused(value: boolean): void {
 
 action.addEventListener('click', () => {
   if (paused) return setPaused(false);
-  game.start();
-  renderer.reset();
-  overFor = 0;
-  panel.hidden = true;
+  // After a daily attempt the way on is a regular game.
+  if (panel.dataset.kind === 'over') day = '';
+  fly();
+});
+other.addEventListener('click', () => {
+  if (!day) return openDaily();
+  day = '';
+  show('start');
 });
 pauseButton.addEventListener('click', () => {
   setPaused(!paused);
@@ -146,12 +217,15 @@ let last = performance.now();
 function frame(now: number): void {
   const dt = clamp((now - last) / 1000, 0, 0.05);
   last = now;
-  if (!paused) game.update(dt);
+  if (!paused) {
+    game.update(dt);
+    if (day && game.phase !== 'ready' && game.score !== saved) saveAttempt(day, saved = game.score);
+  }
   renderer.draw(game, paused ? 0 : dt);
 
   text('score', game.score);
   text('landed', game.landed);
-  if (target) text('goal-label', game.score > target ? 'Beaten' : 'To beat');
+  if (target()) text('goal-label', game.score > target() ? 'Beaten' : 'To beat');
   text('air', game.phase === 'ready' ? 0 : game.drones.length);
   hud.hidden = game.phase === 'ready';
   pauseButton.hidden = game.phase !== 'playing' || paused;
@@ -162,5 +236,7 @@ function frame(now: number): void {
 }
 
 paintLegend(panel);
+if (day) openDaily();
+else show('start');
 if (location.hash === '#debug') Object.assign(window, { game, view: { scale: () => scale } });
 requestAnimationFrame(frame);

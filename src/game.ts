@@ -68,7 +68,14 @@ export class Game {
 
   w: number;
   h: number;
-  private readonly random: () => number;
+  private readonly casual: () => number;
+  private random: () => number;
+  /** A daily run: what arrives next, and where, must not depend on how it is being flown. */
+  private fixed = false;
+  /** The map was turned on its side for a portrait screen. */
+  private tall = false;
+  /** The last two planned entries, as fractions of a landscape screen. */
+  private recent: Vec[] = [];
   private nextId = 1;
   private spawnIn = 0;
   private bag: DroneType[] = [];
@@ -76,7 +83,7 @@ export class Game {
   constructor(w: number, h: number, random: () => number = Math.random) {
     this.w = w;
     this.h = h;
-    this.random = random;
+    this.casual = this.random = random;
     this.newMap();
     // Something to look at behind the start screen.
     for (const type of DRONE_TYPES) {
@@ -85,7 +92,11 @@ export class Game {
     }
   }
 
-  start(): void {
+  /** Pass a seeded source to fly a fixed run: the same map and the same arrivals in the same order. */
+  start(seeded?: () => number): void {
+    this.random = seeded ?? this.casual;
+    this.fixed = !!seeded;
+    this.recent = [];
     this.phase = 'playing';
     this.score = 0;
     this.landed = 0;
@@ -303,9 +314,11 @@ export class Game {
   // ---- Traffic -----------------------------------------------------------
 
   private spawn(dt: number): void {
+    // Planned entries cannot dodge traffic, so they wait for more room instead.
+    const clearance = SPAWN_CLEARANCE * (this.fixed ? 1 : 0.65);
     for (const next of [...this.incoming]) {
       next.wait -= dt;
-      if (next.wait > 0 || this.drones.some((d) => dist(d.pos, next.pos) < SPAWN_CLEARANCE * 0.65)) continue;
+      if (next.wait > 0 || this.drones.some((d) => dist(d.pos, next.pos) < clearance)) continue;
       this.incoming = this.incoming.filter((i) => i !== next);
       this.add(next.type, next.pos, next.dir, true);
     }
@@ -316,7 +329,7 @@ export class Game {
     if (inAir === 0) this.spawnIn = Math.min(this.spawnIn, 0.3);
     if (this.spawnIn > 0 || inAir >= maxDrones) return;
 
-    const entry = this.findEntry();
+    const entry = this.fixed ? this.plannedEntry() : this.findEntry();
     if (!entry) {
       this.spawnIn = 0.3;
       return;
@@ -352,6 +365,39 @@ export class Game {
     return best;
   }
 
+  /**
+   * The next entry of a fixed run. It is chosen in fractions of a landscape screen, and always uses up the
+   * same count of random numbers, so neither the player's flying nor their screen can change the sequence.
+   */
+  private plannedEntry(): { pos: Vec; dir: number } {
+    const r = this.random;
+    let at: Vec = { x: 0, y: 0 };
+    let aim = at;
+    let bestGap = -1;
+    for (let i = 0; i < 12; i++) {
+      const along = 0.15 + r() * 0.7;
+      const side = Math.floor(r() * 4);
+      const spot = [{ x: along, y: 0 }, { x: 1, y: along }, { x: along, y: 1 }, { x: 0, y: along }][side]!;
+      const target = { x: 0.3 + r() * 0.4, y: 0.3 + r() * 0.4 };
+      const gap = Math.min(...this.recent.map((p) => dist(p, spot)), 9);
+      if (gap > bestGap) {
+        [at, aim, bestGap] = [spot, target, gap];
+      }
+    }
+    this.recent = [at, ...this.recent].slice(0, 2);
+
+    const place = (p: Vec): Vec =>
+      this.tall ? { x: p.y * this.w, y: p.x * this.h } : { x: p.x * this.w, y: p.y * this.h };
+    const edge = place(at);
+    const goal = place(aim);
+    const out = 28;
+    const pos = {
+      x: edge.x <= 0 ? -out : edge.x >= this.w ? this.w + out : edge.x,
+      y: edge.y <= 0 ? -out : edge.y >= this.h ? this.h + out : edge.y,
+    };
+    return { pos, dir: Math.atan2(goal.y - pos.y, goal.x - pos.x) };
+  }
+
   /** Deal types from a shuffled bag so none goes missing for long. */
   private nextType(): DroneType {
     if (!this.bag.length) this.bag = this.shuffled(DRONE_TYPES);
@@ -368,6 +414,7 @@ export class Game {
   }
 
   private newMap(): void {
+    this.tall = this.h > this.w;
     const map = Math.floor(this.random() * MAP_COUNT);
     Object.assign(this, makeLayout(this.w, this.h, map, this.shuffled(DRONE_TYPES)));
   }
