@@ -9,11 +9,11 @@ Drag from a drone to draw its route, and finish inside the pad that matches it. 
 ```sh
 npm install
 npm run dev      # http://localhost:5173, rebuilt on every page load
-npm run build    # type check, then write one self-contained dist/index.html
+npm run build    # type check, then write dist/index.html and dist/play.html
 npm test         # needs Node 22.18 or later
 ```
 
-`dist/index.html` can be opened directly or put on any static host. Press P or Escape to pause.
+`index.html` is the landing page and `play.html` is the game. Each built page is self-contained; put both in `dist/` on any static host. Press P or Escape to pause.
 
 ## Where things are
 
@@ -24,6 +24,8 @@ npm test         # needs Node 22.18 or later
 | `src/game.ts` | The simulation, with no DOM code |
 | `src/layout.ts` | The three maps of pads and no-fly zones |
 | `src/render.ts` | Canvas drawing |
-| `src/main.ts` | Page setup, pointer input, panels and the frame loop |
+| `src/landing.ts` | The landing page: live demo, drone panels and rule scenes |
+| `src/autopilot.ts` | Flies the landing page demo |
+| `src/main.ts` | Game page setup, pointer input, panels and the frame loop |
 
-Add `#debug` to the address to reach the running game as `game` in the console.
+Add `#debug` to the game's address to reach the running game as `game` in the console.
