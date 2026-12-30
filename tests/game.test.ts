@@ -6,6 +6,7 @@ import type { Vec } from '../src/geometry.ts';
 import { Game } from '../src/game.ts';
 import { MAP_COUNT, makeLayout } from '../src/layout.ts';
 import { FlightPath, smooth } from '../src/path.ts';
+import { challengeLink, challengeResult, readChallenge, whatsAppLink, xLink } from '../src/share.ts';
 
 const DT = 1 / 60;
 
@@ -217,4 +218,42 @@ test('segment against rectangle', () => {
   assert.ok(segmentHitsRect({ x: 5, y: 5 }, { x: 6, y: 6 }, r));
   assert.ok(!segmentHitsRect({ x: -5, y: 0 }, { x: 5, y: -8 }, r));
   assert.ok(!segmentHitsRect({ x: -5, y: 12 }, { x: 15, y: 12 }, r));
+});
+
+test('a run records its landings, routes and crash for the score card', () => {
+  const game = quiet();
+  game.add('delivery', { x: 600, y: 200 }, 0);
+  draw(game, [{ x: 600, y: 200 }, { x: 900, y: 200 }]);
+  run(game, 8);
+  assert.deepEqual(game.landedBy, { delivery: 1, medical: 0, survey: 0 });
+  assert.equal(game.routes.length, 1);
+  const { pts } = game.routes[0]!;
+  assert.ok(dist(pts[0]!, { x: 600, y: 200 }) < 10 && dist(pts.at(-1)!, { x: 900, y: 200 }) < 1);
+
+  game.resize(640, 720);
+  assert.ok(Math.abs(game.routes[0]!.pts.at(-1)!.x - 450) < 1);
+
+  game.add('medical', { x: 300, y: 100 }, 0);
+  game.add('survey', { x: 310, y: 100 }, 0);
+  run(game, DT);
+  assert.equal(game.phase, 'over');
+  assert.ok(dist(game.crashAt!, { x: 305, y: 100 }) < 5);
+
+  game.start();
+  assert.deepEqual([game.routes, game.crashAt, game.landedBy.delivery], [[], null, 0]);
+});
+
+test('challenge links carry the score and ignore nonsense', () => {
+  assert.equal(readChallenge(new URL(challengeLink(12)).search), 12);
+  for (const bad of ['', '?beat=', '?beat=0', '?beat=-3', '?beat=1e9', '?beat=99999', '?beat=<b>', '?other=4']) {
+    assert.equal(readChallenge(bad), 0, bad);
+  }
+  assert.equal(new URL(xLink(12)).searchParams.get('url'), challengeLink(12));
+  assert.ok(new URL(whatsAppLink(12)).searchParams.get('text')!.endsWith(challengeLink(12)));
+});
+
+test('challenge results cover a win, a tie and a loss', () => {
+  assert.match(challengeResult(13, 12), /beat/);
+  assert.match(challengeResult(12, 12), /tied/);
+  assert.match(challengeResult(9, 12), /4 more/);
 });

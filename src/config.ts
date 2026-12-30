@@ -41,6 +41,10 @@ export const LOOK_AHEAD = 55;
 export const TURN_RATE = 2.6;
 export const ZONE_MARGIN = 20;
 
+/** Flown routes kept for the score card, and the spacing of their points. */
+export const MAX_ROUTES = 40;
+export const ROUTE_STEP = 8;
+
 /** Seconds of warning before a drone enters. */
 export const SPAWN_WARNING = 1.4;
 export const SPAWN_CLEARANCE = 150;

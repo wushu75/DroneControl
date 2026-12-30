@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <title>Drone Control</title>
 <meta name="claude:search" content="Drone Control, a browser air traffic game in the style of Flight Control. Draw flight paths with a finger or mouse to guide delivery, medical and survey drones to their matching landing pads, while avoiding collisions, red no-fly zones and empty batteries. Top-down view of dark green fields and a river with brightly coloured drones.">
+<meta name="description" content="Draw each drone a route to its matching pad and keep them apart as the sky fills up. How many can you land?">
+<meta property="og:title" content="Drone Control: can you beat my score?">
+<meta property="og:description" content="Draw each drone a route to its matching pad and keep them apart as the sky fills up. How many can you land?">
+<meta property="og:type" content="website">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&display=swap">
@@ -38,9 +42,20 @@ p { margin: 0 0 20px; }
 #rules { margin: 0 0 22px; padding-left: 1.1em; }
 #rules li { margin-bottom: 4px; }
 #panel:not([data-kind="start"]) .start { display: none; }
+#panel:not([data-kind="over"]) .over { display: none; }
+#share { margin-bottom: 14px; }
+#shot { display: block; width: min(240px, 32vh); aspect-ratio: 1; margin: 0 auto 14px; border-radius: 12px; box-shadow: 0 0 0 2px rgba(244, 247, 242, .25); }
+#send { width: 100%; min-height: 48px; margin-bottom: 8px; border-radius: 12px; background: var(--paper); color: var(--ink); }
+#ways { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#ways > * { display: grid; place-items: center; min-height: 44px; border-radius: 12px; background: #1d4a45; color: var(--paper); font-size: 15px; font-weight: 700; text-decoration: none; }
+#ways > :hover { background: #275c55; }
+#ways a:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#shared { margin: 8px 0 0; font-size: 14px; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+#shared:empty { display: none; }
 #action { width: 100%; min-height: 52px; border-radius: 12px; background: var(--sun); color: var(--ink); font-size: 18px; }
 #action:hover { background: #ffdb6e; }
-@media (max-height: 480px) { #card { width: min(640px, 100%); padding: 18px 22px; } p, #rules, #legend { margin-bottom: 10px; } h1 { font-size: 30px; } }
+@media (max-height: 480px) { #card { width: min(640px, 100%); padding: 18px 22px; } p, #rules, #legend { margin-bottom: 10px; } h1 { font-size: 30px; }
+  #share { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; } #shot { width: 150px; margin: 0; } }
 </style>
 </head>
 <body>
@@ -49,6 +64,7 @@ p { margin: 0 0 20px; }
   <div><dt>Score</dt><dd id="score">0</dd></div>
   <div><dt>Landed</dt><dd id="landed">0</dd></div>
   <div><dt>In air</dt><dd id="air">0</dd></div>
+  <div id="goal" hidden><dt id="goal-label">To beat</dt><dd id="goal-score">0</dd></div>
 </dl>
 <button id="pause" aria-label="Pause" hidden><i></i></button>
 <div id="panel" data-kind="start">
@@ -65,6 +81,19 @@ p { margin: 0 0 20px; }
       <li>Land them before the battery bar runs out.</li>
       <li>Routes cannot cross the red no-fly zones.</li>
     </ul>
+    <div id="share" class="over" hidden>
+      <img id="shot" alt="">
+      <div>
+        <button id="send">Share score</button>
+        <div id="ways">
+          <button id="copy">Copy link</button>
+          <a id="whatsapp" target="_blank" rel="noopener">WhatsApp</a>
+          <a id="x" target="_blank" rel="noopener">Post on X</a>
+          <a id="save">Save image</a>
+        </div>
+        <p id="shared" role="status"></p>
+      </div>
+    </div>
     <button id="action">Start flying</button>
   </div>
 </div>

@@ -393,7 +393,7 @@ function label(g: CanvasRenderingContext2D, text: string, x: number, y: number, 
 }
 
 /** Fields, a river, roads and trees seen from above, painted once per resize. */
-function paintGround(w: number, h: number, scale: number): HTMLCanvasElement {
+export function paintGround(w: number, h: number, scale: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(w * scale);
   canvas.height = Math.round(h * scale);

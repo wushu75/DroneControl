@@ -17,6 +17,10 @@ npm test         # needs Node 22.18 or later
 
 `index.html` is the landing page and `play.html` is the game. Each built page is self-contained; put both in `dist/` on any static host. Press P or Escape to pause.
 
+## Sharing
+
+When a run ends, the game paints a score card and offers the device's share sheet, a copied link, WhatsApp, X, or the saved image. Shared links look like `play.html?beat=12` and open the game with that score to beat. There is no server, so anyone can edit the number in a link. If the site moves, change `PLAY_URL` in `src/share.ts`.
+
 ## Where things are
 
 | File | What it holds |
@@ -26,6 +30,9 @@ npm test         # needs Node 22.18 or later
 | `src/game.ts` | The simulation, with no DOM code |
 | `src/layout.ts` | The three maps of pads and no-fly zones |
 | `src/render.ts` | Canvas drawing |
+| `src/share.ts` | Challenge links and share wording |
+| `src/card.ts` | The score card picture |
+| `src/share-panel.ts` | Share buttons on the game over panel |
 | `src/landing.ts` | The landing page: live demo, drone panels and rule scenes |
 | `src/autopilot.ts` | Flies the landing page demo |
 | `src/main.ts` | Game page setup, pointer input, panels and the frame loop |
