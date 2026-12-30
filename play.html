@@ -54,8 +54,12 @@ p { margin: 0 0 20px; }
 #shared:empty { display: none; }
 #action { width: 100%; min-height: 52px; border-radius: 12px; background: var(--sun); color: var(--ink); font-size: 18px; }
 #action:hover { background: #ffdb6e; }
+#other { width: 100%; min-height: 48px; margin-top: 8px; border-radius: 12px; background: #1d4a45; color: var(--paper); }
+#other:hover { background: #275c55; }
+/* A daily run shows its date too. Landed always equals the score, so it makes way on a narrow screen. */
+@media (max-width: 480px) { #hud:has(#date:not([hidden])) { gap: 16px; } #hud:has(#date:not([hidden])) div:nth-child(2) { display: none; } }
 @media (max-height: 480px) { #card { width: min(640px, 100%); padding: 18px 22px; } p, #rules, #legend { margin-bottom: 10px; } h1 { font-size: 30px; }
-  #share { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; } #shot { width: 150px; margin: 0; } }
+  #share { display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: center; } #shot { width: 150px; margin: 0; } #shot[hidden] + div { grid-column: 1 / -1; } }
 </style>
 </head>
 <body>
@@ -64,6 +68,7 @@ p { margin: 0 0 20px; }
   <div><dt>Score</dt><dd id="score">0</dd></div>
   <div><dt>Landed</dt><dd id="landed">0</dd></div>
   <div><dt>In air</dt><dd id="air">0</dd></div>
+  <div id="date" hidden><dt>Daily</dt><dd id="date-day"></dd></div>
   <div id="goal" hidden><dt id="goal-label">To beat</dt><dd id="goal-score">0</dd></div>
 </dl>
 <button id="pause" aria-label="Pause" hidden><i></i></button>
@@ -95,6 +100,7 @@ p { margin: 0 0 20px; }
       </div>
     </div>
     <button id="action">Start flying</button>
+    <button id="other"></button>
   </div>
 </div>
 <!-- app -->

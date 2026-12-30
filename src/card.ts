@@ -1,3 +1,4 @@
+import { dayName } from './daily.ts';
 import { DRONES, DRONE_TYPES, PAD_RADIUS } from './config.ts';
 import type { DroneType } from './config.ts';
 import type { Game } from './game.ts';
@@ -12,8 +13,9 @@ const PAPER = '#f4f7f2';
 const SUN = '#ffcf3f';
 const FONT = 'B612, "Segoe UI", sans-serif';
 
-/** The square picture people share: the score, what landed, and the routes flown. */
-export function paintCard(game: Game): HTMLCanvasElement {
+/** The square picture people share: the score, what landed, and the routes flown.
+ *  day is the date of a daily challenge, or '' for a regular game. */
+export function paintCard(game: Game, day: string): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = SIZE;
   const g = canvas.getContext('2d')!;
@@ -44,7 +46,10 @@ export function paintCard(game: Game): HTMLCanvasElement {
     g.fillText(text, tx, ty);
   };
   const site = PLAY_URL.replace(/^https:\/\/|\/play\.html$/g, '');
-  write('Drone Control', PAD, 100, 48);
+  // The wide card has less room above the score for the date.
+  const top = day && !tall ? 82 : 100;
+  write('Drone Control', PAD, top, 48);
+  if (day) write(`Daily, ${dayName(day)}`, PAD, top + 44, 30);
   if (tall) {
     write(String(game.score), PAD - 8, 400, game.score > 99 ? 200 : 260, SUN);
     write('Score', PAD, 466, 40);
@@ -58,7 +63,7 @@ export function paintCard(game: Game): HTMLCanvasElement {
     write(`${game.landed} landed`, 560, 206, 40);
     landings(g, game, 560, 262);
     write('Can you beat me?', 560, 366, 36);
-    write(site, 560, 98, 23, PAPER, 400);
+    write(site, 560, top - 2, 23, PAPER, 400);
   }
   return canvas;
 }

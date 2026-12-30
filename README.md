@@ -21,6 +21,14 @@ npm test         # needs Node 22.18 or later
 
 When a run ends, the game paints a score card and offers the device's share sheet, a copied link, WhatsApp, X, or the saved image. Shared links look like `play.html?beat=12` and open the game with that score to beat. There is no server, so anyone can edit the number in a link. If the site moves, change `PLAY_URL` in `src/share.ts`.
 
+## Daily challenge
+
+`play.html?daily` is the daily challenge. The UTC date seeds the map and the order, type and entry point of every drone, so everyone gets the same run. Arrivals still speed up with the player's own score, as in a regular game, and positions scale to the screen.
+
+Each device gets one attempt a day, kept in `localStorage`. The attempt is used at take-off, so reloading does not give another; clearing the browser's storage does. Shared daily links look like `play.html?daily=2026-12-30&beat=12`. Once that day is over, they open the current challenge without the old score.
+
+Changing `dailyRandom`, the maps or how a fixed run draws its arrivals changes the challenge for that day, so players on the old and new versions would not match.
+
 ## Where things are
 
 | File | What it holds |
@@ -30,6 +38,7 @@ When a run ends, the game paints a score card and offers the device's share shee
 | `src/game.ts` | The simulation, with no DOM code |
 | `src/layout.ts` | The three maps of pads and no-fly zones |
 | `src/render.ts` | Canvas drawing |
+| `src/daily.ts` | The daily challenge's date, seed and single attempt |
 | `src/share.ts` | Challenge links and share wording |
 | `src/card.ts` | The score card picture |
 | `src/share-panel.ts` | Share buttons on the game over panel |

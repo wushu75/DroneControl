@@ -1,6 +1,7 @@
 import { Autopilot } from './autopilot.ts';
 import { DRONES, DRONE_TYPES, GRAB_PIXELS, GRAB_RADIUS, difficulty } from './config.ts';
 import type { DroneType } from './config.ts';
+import { dayName, readAttempt, today } from './daily.ts';
 import { clamp, dist } from './geometry.ts';
 import type { Vec } from './geometry.ts';
 import { Game } from './game.ts';
@@ -282,14 +283,25 @@ find('#traffic').innerHTML = [0, 10, 20, 30].map((score) => {
 
 // ---- Play: the game opens over the page, so there is nothing to load twice --
 
+/** Name today's challenge on its links, or this device's result once it has been flown. */
+function labelDaily(): void {
+  const day = today();
+  const score = readAttempt(day);
+  for (const link of document.querySelectorAll('.daily')) {
+    link.textContent = score === null ? `Daily challenge, ${dayName(day, true)}` : `Today's daily: ${score} landed`;
+  }
+}
+labelDaily();
+document.addEventListener('visibilitychange', labelDaily);
+
 const player = find<HTMLDialogElement>('#player');
 const frameBox = find<HTMLElement>('#stage');
-for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="play.html"]')) {
+for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="play.html"]')) {
   link.addEventListener('click', (e) => {
     if (e.metaKey || e.ctrlKey || e.shiftKey) return;
     e.preventDefault();
     const frame = document.createElement('iframe');
-    frame.src = 'play.html';
+    frame.src = link.getAttribute('href')!;
     frame.title = 'Drone Control game';
     frame.addEventListener('load', () => frame.focus());
     frameBox.replaceChildren(frame);
@@ -299,6 +311,7 @@ for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href="play.ht
 }
 player.addEventListener('close', () => {
   frameBox.replaceChildren();
+  labelDaily();
   document.documentElement.style.overflow = '';
 });
 // Escape pauses the game; only the button leaves it.

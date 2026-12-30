@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { Autopilot } from '../src/autopilot.ts';
 import { DRONES, DRONE_TYPES, PAD_RADIUS, difficulty } from '../src/config.ts';
+import { dailyRandom, readAttempt, readDaily, saveAttempt, today, untilNext } from '../src/daily.ts';
 import { dist, pointInRect, segmentHitsRect } from '../src/geometry.ts';
 import type { Vec } from '../src/geometry.ts';
 import { Game } from '../src/game.ts';
 import { MAP_COUNT, makeLayout } from '../src/layout.ts';
 import { FlightPath, smooth } from '../src/path.ts';
-import { challengeLink, challengeResult, readChallenge, whatsAppLink, xLink } from '../src/share.ts';
+import { challengeLink, challengeResult, readChallenge, shareText, whatsAppLink, xLink } from '../src/share.ts';
 
 const DT = 1 / 60;
 
@@ -244,16 +246,97 @@ test('a run records its landings, routes and crash for the score card', () => {
 });
 
 test('challenge links carry the score and ignore nonsense', () => {
-  assert.equal(readChallenge(new URL(challengeLink(12)).search), 12);
+  assert.equal(readChallenge(new URL(challengeLink({ score: 12, day: '' })).search), 12);
   for (const bad of ['', '?beat=', '?beat=0', '?beat=-3', '?beat=1e9', '?beat=99999', '?beat=<b>', '?other=4']) {
     assert.equal(readChallenge(bad), 0, bad);
   }
-  assert.equal(new URL(xLink(12)).searchParams.get('url'), challengeLink(12));
-  assert.ok(new URL(whatsAppLink(12)).searchParams.get('text')!.endsWith(challengeLink(12)));
+  const run = { score: 12, day: '' };
+  assert.equal(new URL(xLink(run)).searchParams.get('url'), challengeLink(run));
+  assert.ok(new URL(whatsAppLink(run)).searchParams.get('text')!.endsWith(challengeLink(run)));
 });
 
 test('challenge results cover a win, a tie and a loss', () => {
   assert.match(challengeResult(13, 12), /beat/);
   assert.match(challengeResult(12, 12), /tied/);
   assert.match(challengeResult(9, 12), /4 more/);
+});
+
+/** Fly a day with the autopilot and note every arrival, as fractions of a landscape screen. */
+function flyDay(day: string, w: number, h: number, dt: number, delay: number) {
+  const game = new Game(w, h, seeded(delay * 977 + 1));
+  game.start(dailyRandom(day));
+  const turn = (p: Vec): Vec => (h > w ? { x: p.y / h, y: p.x / w } : { x: p.x / w, y: p.y / h });
+  const near = (v: number): number => Math.round(Math.min(1, Math.max(0, v)) * 1e6) / 1e6;
+  const spot = (p: Vec) => [near(turn(p).x), near(turn(p).y)];
+  const map = [...game.pads.map((p) => [p.type, ...spot(p.pos)]), ...game.zones.map((z) => spot(z))];
+  const pilot = new Autopilot(game);
+  const seen = new Set<object>();
+  const arrivals: unknown[] = [];
+  for (let t = 0; t < 240 && game.phase === 'playing'; t += dt) {
+    game.update(dt);
+    if (t > delay) pilot.update(dt);
+    for (const next of game.incoming) {
+      if (seen.has(next)) continue;
+      seen.add(next);
+      arrivals.push([next.type, ...spot(next.pos)]);
+    }
+  }
+  return { map, arrivals, score: game.score };
+}
+
+test('a daily run has the same map and arrivals however and wherever it is flown', () => {
+  for (const day of ['2026-12-30', '2026-12-31', '2027-01-01']) {
+    const runs = [
+      flyDay(day, 1280, 720, 1 / 60, 0), flyDay(day, 1280, 720, 1 / 30, 6),
+      flyDay(day, 672, 1455, 1 / 60, 3), flyDay(day, 1455, 672, 1 / 120, 9),
+    ];
+    const [first, ...rest] = runs;
+    for (const other of rest) {
+      const n = Math.min(first!.arrivals.length, other.arrivals.length);
+      assert.ok(n >= 5, `only ${n} arrivals to compare on ${day}`);
+      assert.deepEqual(other.map, first!.map);
+      assert.deepEqual(other.arrivals.slice(0, n), first!.arrivals.slice(0, n));
+    }
+    assert.ok(new Set(runs.map((r) => r.score)).size > 1, 'the runs should have been flown differently');
+  }
+});
+
+test('days differ, and a regular game after a daily one is random again', () => {
+  const a = flyDay('2026-12-30', 1280, 720, DT, 0).arrivals;
+  assert.notDeepEqual(flyDay('2026-12-31', 1280, 720, DT, 0).arrivals.slice(0, 5), a.slice(0, 5));
+
+  let drawn = 0;
+  const game = new Game(1280, 720, () => (drawn++, 0.5));
+  game.start(dailyRandom('2026-12-30'));
+  drawn = 0;
+  game.update(DT);
+  assert.equal(drawn, 0);
+  game.start();
+  assert.ok(drawn > 0);
+});
+
+test('the day follows UTC', () => {
+  assert.equal(today(Date.parse('2026-12-30T23:59:59Z')), '2026-12-30');
+  assert.equal(today(Date.parse('2026-12-31T00:30:00+01:00')), '2026-12-30');
+  assert.equal(untilNext(Date.parse('2026-12-30T20:24:00Z')), '3 h 36 min');
+  assert.equal(untilNext(Date.parse('2026-12-30T23:59:30Z')), '1 min');
+});
+
+test('daily links carry the date and the score', () => {
+  const run = { score: 12, day: '2026-12-30' };
+  const { search } = new URL(challengeLink(run));
+  assert.equal(readDaily(search), run.day);
+  assert.equal(readChallenge(search), 12);
+  assert.match(shareText(run), /daily challenge for 30 December 2026/);
+  assert.equal(readDaily('?beat=12'), null);
+  for (const bad of ['?daily', '?daily=2026-02-31', '?daily=2026-13-01', '?daily=<b>']) assert.equal(readDaily(bad), '', bad);
+});
+
+test('an attempt counts for its own day only', () => {
+  assert.equal(readAttempt('2026-12-30'), null);
+  saveAttempt('2026-12-30', 0);
+  assert.equal(readAttempt('2026-12-30'), 0);
+  saveAttempt('2026-12-30', 7);
+  assert.equal(readAttempt('2026-12-30'), 7);
+  assert.equal(readAttempt('2026-12-31'), null);
 });
