@@ -208,60 +208,8 @@ export class Renderer {
     this.sprite(drone.type, drone.pos, drone.heading, 1, 1);
   }
 
-  /** height runs from 1 (cruising) to 0 (on the ground) and moves the shadow in. */
   private sprite(type: DroneType, pos: Vec, heading: number, size: number, height: number): void {
-    const g = this.g;
-    for (const shadow of [true, false]) {
-      g.save();
-      g.translate(pos.x + (shadow ? 9 * height : 0), pos.y + (shadow ? 13 * height : 0));
-      g.rotate(heading);
-      g.scale(size, size);
-      if (shadow) g.globalAlpha *= 0.3;
-      const body = shadow ? '#04100f' : DRONES[type].color;
-      g.strokeStyle = shadow ? body : '#f4f7f2';
-      g.lineWidth = 4;
-      g.lineCap = 'round';
-      g.beginPath();
-      for (const s of [-1, 1]) {
-        g.moveTo(-12, -12 * s);
-        g.lineTo(12, 12 * s);
-      }
-      g.stroke();
-      for (const x of [-13, 13]) {
-        for (const y of [-13, 13]) {
-          g.beginPath();
-          g.arc(x, y, 7.5, 0, TAU);
-          g.fillStyle = shadow ? body : 'rgba(240,250,248,.4)';
-          g.fill();
-          if (shadow) continue;
-          const a = this.time * 26 + x + y;
-          g.strokeStyle = 'rgba(13,43,42,.75)';
-          g.lineWidth = 1.8;
-          g.beginPath();
-          g.moveTo(x - Math.cos(a) * 7, y - Math.sin(a) * 7);
-          g.lineTo(x + Math.cos(a) * 7, y + Math.sin(a) * 7);
-          g.stroke();
-        }
-      }
-      g.beginPath();
-      g.roundRect(-13, -9.5, 26, 19, 8);
-      g.fillStyle = body;
-      g.fill();
-      if (!shadow) {
-        g.strokeStyle = INK;
-        g.lineWidth = 1.5;
-        g.stroke();
-        // Nose light shows which way it is facing.
-        g.beginPath();
-        g.arc(13, 0, 3, 0, TAU);
-        g.fillStyle = '#fff';
-        g.fill();
-        g.stroke();
-        g.translate(-2, 0);
-        drawIcon(g, type, 6, INK);
-      }
-      g.restore();
-    }
+    drawDrone(this.g, type, pos, heading, size, height, this.time);
   }
 
   private battery(drone: Drone): void {
@@ -342,6 +290,63 @@ export class Renderer {
       g.globalAlpha = 1 - 0.35 * t;
       g.fillStyle = ['#ffe08a', '#ff8a2b', RED, '#3a4746'][i % 4]!;
       g.fill();
+    }
+    g.restore();
+  }
+}
+
+/** height runs from 1 (cruising) to 0 (on the ground) and moves the shadow in. */
+export function drawDrone(
+  g: CanvasRenderingContext2D, type: DroneType, pos: Vec, heading: number, size: number, height: number, time: number,
+): void {
+  for (const shadow of [true, false]) {
+    g.save();
+    g.translate(pos.x + (shadow ? 9 * height : 0), pos.y + (shadow ? 13 * height : 0));
+    g.rotate(heading);
+    g.scale(size, size);
+    if (shadow) g.globalAlpha *= 0.3;
+    const body = shadow ? '#04100f' : DRONES[type].color;
+    g.strokeStyle = shadow ? body : '#f4f7f2';
+    g.lineWidth = 4;
+    g.lineCap = 'round';
+    g.beginPath();
+    for (const s of [-1, 1]) {
+      g.moveTo(-12, -12 * s);
+      g.lineTo(12, 12 * s);
+    }
+    g.stroke();
+    for (const x of [-13, 13]) {
+      for (const y of [-13, 13]) {
+        g.beginPath();
+        g.arc(x, y, 7.5, 0, TAU);
+        g.fillStyle = shadow ? body : 'rgba(240,250,248,.4)';
+        g.fill();
+        if (shadow) continue;
+        const a = time * 26 + x + y;
+        g.strokeStyle = 'rgba(13,43,42,.75)';
+        g.lineWidth = 1.8;
+        g.beginPath();
+        g.moveTo(x - Math.cos(a) * 7, y - Math.sin(a) * 7);
+        g.lineTo(x + Math.cos(a) * 7, y + Math.sin(a) * 7);
+        g.stroke();
+      }
+    }
+    g.beginPath();
+    g.roundRect(-13, -9.5, 26, 19, 8);
+    g.fillStyle = body;
+    g.fill();
+    if (!shadow) {
+      g.strokeStyle = INK;
+      g.lineWidth = 1.5;
+      g.stroke();
+      // Nose light shows which way it is facing.
+      g.beginPath();
+      g.arc(13, 0, 3, 0, TAU);
+      g.fillStyle = '#fff';
+      g.fill();
+      g.stroke();
+      g.translate(-2, 0);
+      drawIcon(g, type, 6, INK);
     }
     g.restore();
   }
