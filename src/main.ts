@@ -1,26 +1,150 @@
+import { GRAB_PIXELS, GRAB_RADIUS } from './config.ts';
+import { clamp } from './geometry.ts';
+import type { Vec } from './geometry.ts';
 import { Game } from './game.ts';
-import { DRONES, PAD_RADIUS } from './config.ts';
-const c = document.querySelector('canvas')!;
-const g = c.getContext('2d')!;
-c.width = innerWidth; c.height = innerHeight;
-const game = new Game(innerWidth, innerHeight);
-game.add('delivery', { x: 200, y: 200 }, 0.3);
-c.onpointerdown = (e) => { if (game.pointerDown(e.pointerId, e)) c.setPointerCapture(e.pointerId); };
-c.onpointermove = (e) => { for (const q of e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]) game.pointerMove(e.pointerId, q); };
-c.onpointerup = (e) => game.pointerUp(e.pointerId);
-Object.assign(window, { game });
-let last = 0;
-const line = (pts: readonly { x: number; y: number }[]) => { g.beginPath(); pts.forEach((p) => g.lineTo(p.x, p.y)); g.stroke(); };
-function frame(t: number) {
-  game.update(Math.min(0.05, (t - last) / 1000)); last = t;
-  g.fillStyle = '#1d4a47'; g.fillRect(0, 0, c.width, c.height);
-  g.strokeStyle = DRONES.delivery.color; g.lineWidth = 3;
-  for (const p of game.pads) { g.beginPath(); g.arc(p.pos.x, p.pos.y, PAD_RADIUS, 0, 7); g.stroke(); }
-  for (const s of game.strokes.values()) line(s.stroke.path.pts);
-  for (const d of game.drones) {
-    if (d.path) line([d.pos, ...d.path.pts.slice(d.path.indexAt(d.travelled) + 1)]);
-    g.save(); g.translate(d.pos.x, d.pos.y); g.rotate(d.heading); g.fillStyle = '#ffcf3f'; g.fillRect(-14, -9, 28, 18); g.fillStyle = '#000'; g.fillRect(8, -3, 5, 6); g.restore();
+import { Renderer, paintLegend } from './render.ts';
+
+const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
+const canvas = el<HTMLCanvasElement>('sky');
+const panel = el('panel');
+const hud = el('hud');
+const action = el<HTMLButtonElement>('action');
+const pauseButton = el<HTMLButtonElement>('pause');
+const text = (id: string, value: string | number): void => {
+  const node = el(id);
+  if (node.textContent !== String(value)) node.textContent = String(value);
+};
+
+// ---- Viewport --------------------------------------------------------------
+// The world is about 720 units across its short side, so drones and pads keep
+// a sensible size on anything from a phone to a large monitor.
+
+let scale = 1;
+function measure(): { w: number; h: number } {
+  const w = Math.max(1, innerWidth);
+  const h = Math.max(1, innerHeight);
+  scale = clamp(Math.min(w, h) / 720, 0.58, 2);
+  return { w: w / scale, h: h / scale };
+}
+
+const size = measure();
+const game = new Game(size.w, size.h);
+const renderer = new Renderer(canvas);
+function fit(): void {
+  const { w, h } = measure();
+  game.resize(w, h);
+  renderer.resize(w, h, scale, Math.min(devicePixelRatio || 1, 2.5));
+}
+fit();
+addEventListener('resize', fit);
+
+// ---- Best score ------------------------------------------------------------
+
+const BEST_KEY = 'drone-control-best';
+let best = 0;
+try {
+  best = Number(localStorage.getItem(BEST_KEY)) || 0;
+} catch { /* Storage can be blocked; the game works without it. */ }
+function saveBest(score: number): void {
+  best = score;
+  try {
+    localStorage.setItem(BEST_KEY, String(score));
+  } catch { /* As above. */ }
+}
+
+// ---- Panel: start, paused, game over ---------------------------------------
+
+let paused = false;
+let overFor = 0;
+
+function show(kind: 'start' | 'paused' | 'over'): void {
+  panel.dataset.kind = kind;
+  panel.hidden = false;
+  if (kind === 'paused') {
+    text('title', 'Paused');
+    text('message', 'Your drones are holding.');
+    text('action', 'Resume');
+  } else if (kind === 'over') {
+    text('title', game.crash === 'battery' ? 'Battery empty' : 'Mid-air collision');
+    const isBest = game.score > best;
+    if (isBest) saveBest(game.score);
+    const drones = game.landed === 1 ? 'drone' : 'drones';
+    text('message', `You landed ${game.landed} ${drones}. ${isBest ? 'That is a new best.' : `Your best is ${best}.`}`);
+    text('action', 'Fly again');
   }
+  action.focus({ preventScroll: true });
+}
+
+function setPaused(value: boolean): void {
+  if (game.phase !== 'playing' || paused === value) return;
+  paused = value;
+  if (paused) {
+    game.drawings.clear();
+    show('paused');
+  } else {
+    panel.hidden = true;
+  }
+}
+
+action.addEventListener('click', () => {
+  if (paused) return setPaused(false);
+  game.start();
+  renderer.reset();
+  overFor = 0;
+  panel.hidden = true;
+});
+pauseButton.addEventListener('click', () => {
+  setPaused(!paused);
+});
+addEventListener('keydown', (e) => {
+  if ((e.key === 'p' || e.key === 'P' || e.key === 'Escape') && !e.repeat) setPaused(!paused);
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) setPaused(true);
+});
+
+// ---- Pointer: mouse, touch and pen, any number at once ---------------------
+
+const toWorld = (e: PointerEvent): Vec => ({ x: e.clientX / scale, y: e.clientY / scale });
+
+canvas.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || paused) return;
+  if (game.pointerDown(e.pointerId, toWorld(e), Math.max(GRAB_RADIUS, GRAB_PIXELS / scale))) {
+    canvas.setPointerCapture(e.pointerId);
+  }
+});
+canvas.addEventListener('pointermove', (e) => {
+  // Browsers bundle fast movement into one event; unpack it to keep curves round.
+  const samples = e.getCoalescedEvents?.() ?? [];
+  for (const s of samples.length ? samples : [e]) game.pointerMove(e.pointerId, toWorld(s));
+});
+canvas.addEventListener('pointerup', (e) => {
+  game.pointerMove(e.pointerId, toWorld(e));
+  game.pointerUp(e.pointerId);
+});
+canvas.addEventListener('pointercancel', (e) => game.pointerCancel(e.pointerId));
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// ---- Loop ------------------------------------------------------------------
+
+let last = performance.now();
+function frame(now: number): void {
+  const dt = clamp((now - last) / 1000, 0, 0.05);
+  last = now;
+  if (!paused) game.update(dt);
+  renderer.draw(game, paused ? 0 : dt);
+
+  text('score', game.score);
+  text('landed', game.landed);
+  text('air', game.phase === 'ready' ? 0 : game.drones.length);
+  hud.hidden = game.phase === 'ready';
+  pauseButton.hidden = game.phase !== 'playing' || paused;
+
+  // Let the crash be seen before the panel covers it.
+  if (game.phase === 'over' && panel.hidden && (overFor += dt) > 1.1) show('over');
   requestAnimationFrame(frame);
 }
+
+paintLegend(panel);
+if (location.hash === '#debug') Object.assign(window, { game, view: { scale: () => scale } });
 requestAnimationFrame(frame);
