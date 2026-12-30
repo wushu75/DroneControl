@@ -1,6 +1,6 @@
 import {
-  BATTERY_CRASH_ENDS_RUN, DRONES, DRONE_TYPES, EDGE, GRAB_RADIUS, HIT_DISTANCE, LOOK_AHEAD, MIN_PATH,
-  PAD_RADIUS, SPAWN_CLEARANCE, SPAWN_WARNING, TURN_RATE, WARN_DISTANCE, ZONE_MARGIN, difficulty,
+  BATTERY_CRASH_ENDS_RUN, DRONES, DRONE_TYPES, EDGE, GRAB_RADIUS, HIT_DISTANCE, LOOK_AHEAD, MAX_ROUTES,
+  MIN_PATH, PAD_RADIUS, ROUTE_STEP, SPAWN_CLEARANCE, SPAWN_WARNING, TURN_RATE, WARN_DISTANCE, ZONE_MARGIN, difficulty,
 } from './config.ts';
 import type { DroneType } from './config.ts';
 import { angleDelta, clamp, dist, pointInRect, segmentHitsRect } from './geometry.ts';
@@ -22,6 +22,8 @@ export interface Drone {
   battery: number;
   path: FlightPath | null;
   travelled: number;
+  /** Where it has been this run, for the score card. */
+  flown: Vec[];
   /** The current path ends inside this drone's own pad. */
   landing: boolean;
   /** Still flying in from off screen. */
@@ -33,6 +35,7 @@ export interface Drone {
 }
 
 export interface Incoming { type: DroneType; pos: Vec; dir: number; wait: number }
+export interface Route { type: DroneType; pts: Vec[] }
 export interface Drawing { drone: Drone; stroke: Stroke; from: Vec; moved: boolean }
 
 export type Phase = 'ready' | 'playing' | 'over';
@@ -49,7 +52,11 @@ export class Game {
   phase: Phase = 'ready';
   score = 0;
   landed = 0;
+  landedBy: Record<DroneType, number> = { delivery: 0, medical: 0, survey: 0 };
   crash: CrashReason | null = null;
+  crashAt: Vec | null = null;
+  /** Routes flown by the most recent drones to land. */
+  routes: Route[] = [];
   drones: Drone[] = [];
   incoming: Incoming[] = [];
   pads: Pad[] = [];
@@ -82,7 +89,10 @@ export class Game {
     this.phase = 'playing';
     this.score = 0;
     this.landed = 0;
+    this.landedBy = { delivery: 0, medical: 0, survey: 0 };
     this.crash = null;
+    this.crashAt = null;
+    this.routes = [];
     this.drones = [];
     this.incoming = [];
     this.events = [];
@@ -95,7 +105,7 @@ export class Game {
   add(type: DroneType, pos: Vec, dir: number, entering = false): Drone {
     const drone: Drone = {
       id: this.nextId++, type, pos: { ...pos }, dir, heading: dir, speed: DRONES[type].speed, battery: 1,
-      path: null, travelled: 0, landing: false, entering, alert: false, turn: 0,
+      path: null, travelled: 0, flown: [], landing: false, entering, alert: false, turn: 0,
     };
     this.drones.push(drone);
     return drone;
@@ -183,6 +193,11 @@ export class Game {
     else this.wander(drone, step, dt);
     drone.heading += angleDelta(drone.heading, drone.dir) * (1 - Math.exp(-dt / 0.09));
 
+    if (this.phase === 'playing') {
+      const at = drone.flown.at(-1);
+      if (!at || dist(at, drone.pos) >= ROUTE_STEP) drone.flown.push({ ...drone.pos });
+    }
+
     const { x, y } = drone.pos;
     if (x >= EDGE && x <= this.w - EDGE && y >= EDGE && y <= this.h - EDGE) drone.entering = false;
   }
@@ -200,6 +215,9 @@ export class Game {
     this.remove(drone);
     this.score += 1;
     this.landed += 1;
+    this.landedBy[drone.type] += 1;
+    this.routes.push({ type: drone.type, pts: [...drone.flown, { ...drone.pos }] });
+    if (this.routes.length > MAX_ROUTES) this.routes.shift();
     this.events.push({ kind: 'land', pos: drone.pos, type: drone.type, heading: drone.heading });
   }
 
@@ -277,6 +295,7 @@ export class Game {
   private end(reason: CrashReason, pos: Vec): void {
     this.phase = 'over';
     this.crash = reason;
+    this.crashAt = { ...pos };
     this.drawings.clear();
     this.events.push({ kind: 'crash', pos: { ...pos }, reason });
   }
@@ -365,6 +384,8 @@ export class Game {
     for (const pad of this.pads) pad.pos = map(pad.pos);
     this.zones = this.zones.map((z) => ({ x: z.x * sx, y: z.y * sy, w: z.w * sx, h: z.h * sy }));
     for (const next of this.incoming) next.pos = map(next.pos);
+    for (const route of this.routes) route.pts = route.pts.map(map);
+    if (this.crashAt) this.crashAt = map(this.crashAt);
     for (const drone of this.drones) {
       if (drone.path) {
         const rest = drone.path.pts.slice(drone.path.indexAt(drone.travelled) + 1);
@@ -372,6 +393,7 @@ export class Game {
         drone.travelled = 0;
       }
       drone.pos = map(drone.pos);
+      drone.flown = drone.flown.map(map);
     }
   }
 }

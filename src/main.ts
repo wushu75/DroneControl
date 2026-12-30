@@ -3,6 +3,8 @@ import { clamp } from './geometry.ts';
 import type { Vec } from './geometry.ts';
 import { Game } from './game.ts';
 import { Renderer, paintLegend } from './render.ts';
+import { SharePanel } from './share-panel.ts';
+import { challengeResult, plural, readChallenge } from './share.ts';
 
 const el = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const canvas = el<HTMLCanvasElement>('sky');
@@ -52,10 +54,22 @@ function saveBest(score: number): void {
   } catch { /* As above. */ }
 }
 
+// ---- Challenge: a friend's link carries the score to beat ------------------
+
+const target = readChallenge(location.search);
+el('goal').hidden = !target;
+if (target) {
+  text('goal-score', target);
+  text('title', `Can you beat ${target}?`);
+  text('message', `A friend landed ${plural(target)}. Drag from a drone to draw its route, and finish inside the pad that matches it.`);
+  text('action', 'Accept challenge');
+}
+
 // ---- Panel: start, paused, game over ---------------------------------------
 
 let paused = false;
 let overFor = 0;
+const share = new SharePanel(el('share'));
 
 function show(kind: 'start' | 'paused' | 'over'): void {
   panel.dataset.kind = kind;
@@ -68,8 +82,9 @@ function show(kind: 'start' | 'paused' | 'over'): void {
     text('title', game.crash === 'battery' ? 'Battery empty' : 'Mid-air collision');
     const isBest = game.score > best;
     if (isBest) saveBest(game.score);
-    const drones = game.landed === 1 ? 'drone' : 'drones';
-    text('message', `You landed ${game.landed} ${drones}. ${isBest ? 'That is a new best.' : `Your best is ${best}.`}`);
+    const record = isBest ? 'That is a new best.' : `Your best is ${best}.`;
+    text('message', `You landed ${plural(game.landed)}. ${target ? `${challengeResult(game.score, target)} ` : ''}${record}`);
+    share.show(game);
     text('action', 'Fly again');
   }
   action.focus({ preventScroll: true });
@@ -136,6 +151,7 @@ function frame(now: number): void {
 
   text('score', game.score);
   text('landed', game.landed);
+  if (target) text('goal-label', game.score > target ? 'Beaten' : 'To beat');
   text('air', game.phase === 'ready' ? 0 : game.drones.length);
   hud.hidden = game.phase === 'ready';
   pauseButton.hidden = game.phase !== 'playing' || paused;
