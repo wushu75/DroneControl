@@ -55,6 +55,18 @@ Scores come from the browser, so a determined player can fake one. The Worker li
 npx wrangler@4 d1 execute sky-jam-scores --remote --command "DELETE FROM scores WHERE day = '2026-12-31' AND name = 'the name'"
 ```
 
+## Play statistics
+
+When a run starts on playskyjam.com, the game sends the Worker two things: the device's random ID and whether the run is `regular` or `daily`. The `plays` table keeps one row per ID, UTC day and mode with a count. It keeps no names, times, IP addresses, locations or browser details. The ID is the one the leaderboard uses, so a device that has posted a score could be matched to the name it chose.
+
+https://scores.playskyjam.com/stats shows players per day, plays, new and returning players, and day 1 and day 7 return rates; `/stats.json` has the same as JSON. Both ask for a password: leave the user name empty or type anything. The password is the Worker's `STATS_KEY` secret, at least 12 characters, and the page stays off until it is set, in Cloudflare's dashboard or with:
+
+```sh
+npx wrangler@4 secret put STATS_KEY
+```
+
+Later deploys keep the secret. Plays can be faked like scores can; each IP address is limited to about 60 a minute. For `wrangler dev`, put `STATS_KEY=...` in `worker/.dev.vars`, which git ignores.
+
 ## Where things are
 
 | File | What it holds |
@@ -70,7 +82,9 @@ npx wrangler@4 d1 execute sky-jam-scores --remote --command "DELETE FROM scores 
 | `src/share-panel.ts` | Share buttons on the game over panel |
 | `src/board.ts` | Leaderboard limits, name tidying and calls to the Worker |
 | `src/board-panel.ts` | The leaderboard and name form in the game's panel |
-| `worker/index.ts` | The leaderboard's server |
+| `src/plays.ts` | Telling the Worker that a run has started |
+| `worker/index.ts` | The server: leaderboard, play counts and stats sign-in |
+| `worker/plays.ts` | The play counts' table, statistics and private page |
 | `src/landing.ts` | The landing page: live demo, drone panels and rule scenes |
 | `src/autopilot.ts` | Flies the landing page demo |
 | `src/main.ts` | Game page setup, pointer input, panels and the frame loop |

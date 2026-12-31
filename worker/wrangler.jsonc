@@ -7,7 +7,11 @@
   "workers_dev": false,
   // With no database_id, the first deploy creates the database and later ones keep using it.
   "d1_databases": [{ "binding": "DB", "database_name": "sky-jam-scores" }],
-  // Posts allowed per IP address each minute.
-  "ratelimits": [{ "name": "LIMIT", "namespace_id": "7501", "simple": { "limit": 10, "period": 60 } }],
-  "observability": { "enabled": true }
+  // Requests allowed per IP address each minute: LIMIT for scores and stats sign-ins, PLAY_LIMIT for play counts.
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "7501", "simple": { "limit": 10, "period": 60 } },
+    { "name": "PLAY_LIMIT", "namespace_id": "7502", "simple": { "limit": 60, "period": 60 } }
+  ],
+  // Errors are logged, but not each request, because those entries hold players' IP addresses.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
 }

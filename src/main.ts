@@ -4,6 +4,7 @@ import { dailyRandom, dayName, readAttempt, readDaily, saveAttempt, today, until
 import { clamp } from './geometry.ts';
 import type { Vec } from './geometry.ts';
 import { Game } from './game.ts';
+import { countPlay } from './plays.ts';
 import { Renderer, paintLegend } from './render.ts';
 import { SharePanel } from './share-panel.ts';
 import { challengeResult, plural, readChallenge } from './share.ts';
@@ -168,6 +169,7 @@ function fly(): void {
     saveAttempt(day, saved = 0);
   }
   game.start(day ? dailyRandom(day) : undefined);
+  countPlay(day ? 'daily' : 'regular');
   renderer.reset();
   overFor = 0;
   el('date').hidden = !day;

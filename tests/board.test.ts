@@ -16,7 +16,7 @@ function server(allowed = Infinity) {
     all: async <T>() => ({ results: sqlite.prepare(sql).all(...values) as T[] }),
     run: async () => sqlite.prepare(sql).run(...values),
   });
-  const env: Env = { DB: { prepare: (sql) => prepare(sql) }, LIMIT: { limit: async () => ({ success: allowed-- > 0 }) } };
+  const env: Env = { DB: { prepare: (sql) => prepare(sql) }, LIMIT: { limit: async () => ({ success: allowed-- > 0 }) }, PLAY_LIMIT: { limit: async () => ({ success: true }) } };
   const ask = async (path: string, init?: RequestInit) => {
     const res = await worker.fetch(new Request(`https://scores.example${path}`, init), env);
     return { status: res.status, cors: res.headers.get('access-control-allow-origin'), body: await res.json() as Board & { error: string } };
