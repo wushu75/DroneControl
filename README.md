@@ -15,11 +15,15 @@ npm run build    # type check, then write dist/index.html and dist/play.html
 npm test         # needs Node 22.18 or later
 ```
 
-`index.html` is the landing page and `play.html` is the game. Each built page is self-contained; put both in `dist/` on any static host. Press P or Escape to pause.
+`index.html` is the landing page and `play.html` is the game. The build also copies everything in `public/` into `dist/`. Put `dist/` at the root of any static host. Press P or Escape to pause.
 
 ## Sharing
 
 When a run ends, the game paints a score card and offers the device's share sheet, a copied link, WhatsApp, X, or the saved image. Shared links look like `play.html?beat=12` and open the game with that score to beat. There is no server, so anyone can edit the number in a link. If the site moves, change `PLAY_URL` in `src/share.ts`.
+
+## Search and link previews
+
+Titles, descriptions, link previews and the schema.org game data are in the `<head>` of `index.html` and `play.html`. `public/` holds the preview picture (`share.jpg`, 1200x630), the icons, the web app manifest, `robots.txt` and `sitemap.xml`. These name https://playskyjam.com in full, so change them too if the site moves.
 
 ## Daily challenge
 

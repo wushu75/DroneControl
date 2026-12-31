@@ -1,11 +1,16 @@
 // Bundles src/ into two self-contained pages: dist/index.html (the landing page)
-// and dist/play.html (the game). With --serve, also serves them on
-// http://localhost:5173 and rebuilds on every page load.
+// and dist/play.html (the game), and copies public/ beside them. With --serve,
+// serves them on http://localhost:5173 instead and rebuilds on every page load.
 import { build } from 'esbuild';
 import { createServer } from 'node:http';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const root = new URL('../', import.meta.url);
+
+const TYPES = {
+  ico: 'image/x-icon', jpg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml',
+  txt: 'text/plain', webmanifest: 'application/manifest+json', xml: 'application/xml',
+};
 
 const PAGES = { 'index.html': 'src/landing.ts', 'play.html': 'src/main.ts' };
 
@@ -26,7 +31,14 @@ if (process.argv.includes('--serve')) {
   const port = Number(process.env.PORT ?? 5173);
   createServer(async (req, res) => {
     const name = new URL(req.url, 'http://localhost').pathname.slice(1) || 'index.html';
-    if (!Object.hasOwn(PAGES, name)) return void res.writeHead(404).end();
+    if (!Object.hasOwn(PAGES, name)) {
+      try {
+        const file = await readFile(new URL(`public/${name}`, root));
+        return void res.writeHead(200, { 'content-type': TYPES[name.split('.').pop()] ?? 'application/octet-stream' }).end(file);
+      } catch {
+        return void res.writeHead(404).end();
+      }
+    }
     try {
       const page = await bundle(name);
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(page);
@@ -36,5 +48,6 @@ if (process.argv.includes('--serve')) {
   }).listen(port, () => console.log(`Sky Jam: http://localhost:${port}`));
 } else {
   for (const name of Object.keys(PAGES)) await bundle(name);
+  await cp(new URL('public/', root), new URL('dist/', root), { recursive: true });
   console.log('Built dist/index.html and dist/play.html');
 }

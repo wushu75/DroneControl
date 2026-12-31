@@ -1,0 +1,18 @@
+{
+  "name": "Sky Jam",
+  "short_name": "Sky Jam",
+  "description": "A free air traffic control game. Draw each drone a route to its matching pad and keep them apart.",
+  "id": "/play.html",
+  "start_url": "/play.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#23544a",
+  "theme_color": "#23544a",
+  "lang": "en",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
