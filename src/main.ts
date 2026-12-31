@@ -1,3 +1,4 @@
+import { BoardPanel } from './board-panel.ts';
 import { GRAB_PIXELS, GRAB_RADIUS } from './config.ts';
 import { dailyRandom, dayName, readAttempt, readDaily, saveAttempt, today, untilNext } from './daily.ts';
 import { clamp } from './geometry.ts';
@@ -13,6 +14,7 @@ const panel = el('panel');
 const hud = el('hud');
 const action = el<HTMLButtonElement>('action');
 const other = el<HTMLButtonElement>('other');
+const leaders = el<HTMLButtonElement>('leaders');
 const pauseButton = el<HTMLButtonElement>('pause');
 const text = (id: string, value: string | number): void => {
   const node = el(id);
@@ -75,15 +77,20 @@ let overFor = 0;
 /** The score last saved for the daily attempt being flown. */
 let saved = 0;
 const share = new SharePanel(el('share'));
+const board = new BoardPanel(el('board'));
 
-function show(kind: 'start' | 'paused' | 'over'): void {
+function show(kind: 'start' | 'paused' | 'over' | 'board'): void {
   panel.dataset.kind = kind;
   panel.hidden = false;
   other.hidden = kind === 'paused';
+  leaders.hidden = kind !== 'start';
+  board.hide();
   if (kind === 'paused') {
     text('title', 'Paused');
     text('message', day ? 'Your drones are holding. Leaving now uses up your daily attempt.' : 'Your drones are holding.');
     text('action', 'Resume');
+  } else if (kind === 'board') {
+    showBoard();
   } else if (day) {
     showDaily(kind);
   } else {
@@ -122,6 +129,7 @@ function showDaily(kind: 'start' | 'over'): void {
     text('message', `You landed ${plural(score)} in the daily challenge for ${dayName(day)}. ${
       goal ? `${challengeResult(score, goal)} ` : ''}The next one starts in ${untilNext()}.`);
     share.show({ score, day }, flown ? game : null);
+    board.show(day, score);
     text('action', 'Play a regular game');
     other.hidden = true;
     return;
@@ -133,6 +141,17 @@ function showDaily(kind: 'start' | 'over'): void {
     : `${dayName(day)}. ${once}`);
   text('action', 'Start daily challenge');
   text('other', 'Play a regular game');
+}
+
+/** Today's leaderboard on its own, for looking without flying. */
+function showBoard(): void {
+  const date = today();
+  const score = readAttempt(date);
+  text('title', 'Leaderboard');
+  text('message', `Daily challenge for ${dayName(date)}. The next one starts in ${untilNext()}.`);
+  board.show(date, score);
+  text('action', score === null ? 'Daily challenge' : 'Play a regular game');
+  text('other', 'Back');
 }
 
 /** Offer today's challenge, or its result if this device has already flown it. */
@@ -171,15 +190,18 @@ function setPaused(value: boolean): void {
 
 action.addEventListener('click', () => {
   if (paused) return setPaused(false);
+  if (panel.dataset.kind === 'board' && readAttempt(today()) === null) return openDaily();
   // After a daily attempt the way on is a regular game.
-  if (panel.dataset.kind === 'over') day = '';
+  if (panel.dataset.kind !== 'start') day = '';
   fly();
 });
 other.addEventListener('click', () => {
+  if (panel.dataset.kind === 'board') return show('start');
   if (!day) return openDaily();
   day = '';
   show('start');
 });
+leaders.addEventListener('click', () => show('board'));
 pauseButton.addEventListener('click', () => {
   setPaused(!paused);
 });
@@ -237,7 +259,8 @@ function frame(now: number): void {
 }
 
 paintLegend(panel);
-if (day) openDaily();
+if (new URLSearchParams(location.search).has('leaderboard')) show('board');
+else if (day) openDaily();
 else show('start');
 if (location.hash === '#debug') Object.assign(window, { game, view: { scale: () => scale } });
 requestAnimationFrame(frame);

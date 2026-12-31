@@ -19,7 +19,7 @@ npm test         # needs Node 22.18 or later
 
 ## Sharing
 
-When a run ends, the game paints a score card and offers the device's share sheet, a copied link, WhatsApp, X, or the saved image. Shared links look like `play.html?beat=12` and open the game with that score to beat. There is no server, so anyone can edit the number in a link. If the site moves, change `PLAY_URL` in `src/share.ts`.
+When a run ends, the game paints a score card and offers the device's share sheet, a copied link, WhatsApp, X, or the saved image. Shared links look like `play.html?beat=12` and open the game with that score to beat. Nothing checks the number in a link, so anyone can edit it. If the site moves, change `PLAY_URL` in `src/share.ts`.
 
 ## Search and link previews
 
@@ -32,6 +32,28 @@ Titles, descriptions, link previews and the schema.org game data are in the `<he
 Each device gets one attempt a day, kept in `localStorage`. The attempt is used at take-off, so reloading does not give another; clearing the browser's storage does. Shared daily links look like `play.html?daily=2026-12-30&beat=12`. Once that day is over, they open the current challenge without the old score.
 
 Changing `dailyRandom`, the maps or how a fixed run draws its arrivals changes the challenge for that day, so players on the old and new versions would not match.
+
+## Leaderboard
+
+After a daily run the player can post the score under a short name, and `play.html?leaderboard` opens today's top 10. Each device has one score a day; posting again only changes the name.
+
+The scores live in a Cloudflare Worker with a D1 database, in `worker/`. It creates its own tables. To put it online, or to publish a change to it (merging to `main` does not):
+
+```sh
+cd worker
+npx wrangler@4 login      # once
+npx wrangler@4 deploy
+```
+
+The first deploy creates the database and the address `scores.playskyjam.com`, so it needs the Cloudflare account that holds playskyjam.com. The address the game calls is `SCORES_URL` in `src/board.ts`.
+
+To try it all locally, run `npx wrangler@4 dev` in `worker/` beside `npm run dev`; on `localhost` the game uses that copy.
+
+Scores come from the browser, so a determined player can fake one. The Worker limits names to 12 plain characters, scores to 500, dates to the current day (plus an hour after midnight UTC) and each IP address to about 10 posts a minute. Real proof would need the server to replay each run. Names are not checked for offensive words; to remove a row:
+
+```sh
+npx wrangler@4 d1 execute sky-jam-scores --remote --command "DELETE FROM scores WHERE day = '2026-12-31' AND name = 'the name'"
+```
 
 ## Where things are
 
@@ -46,6 +68,9 @@ Changing `dailyRandom`, the maps or how a fixed run draws its arrivals changes t
 | `src/share.ts` | Challenge links and share wording |
 | `src/card.ts` | The score card picture |
 | `src/share-panel.ts` | Share buttons on the game over panel |
+| `src/board.ts` | Leaderboard limits, name tidying and calls to the Worker |
+| `src/board-panel.ts` | The leaderboard and name form in the game's panel |
+| `worker/index.ts` | The leaderboard's server |
 | `src/landing.ts` | The landing page: live demo, drone panels and rule scenes |
 | `src/autopilot.ts` | Flies the landing page demo |
 | `src/main.ts` | Game page setup, pointer input, panels and the frame loop |

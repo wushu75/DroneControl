@@ -48,7 +48,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
   width: 46px; height: 46px; border-radius: 12px; background: rgba(13, 43, 42, .8); display: grid; place-items: center; }
 #pause i { width: 16px; height: 18px; border: solid var(--paper); border-width: 0 5px; }
 
-#panel { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(9, 32, 31, .62); overflow: auto; }
+#panel { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 20px; background: rgba(9, 32, 31, .62); overflow: auto; }
 #card { width: min(460px, 100%); padding: 28px; border-radius: 18px; background: var(--ink); }
 h1 { margin: 0 0 8px; font-size: clamp(32px, 9vw, 44px); line-height: 1.05; }
 p { margin: 0 0 20px; }
@@ -58,6 +58,23 @@ p { margin: 0 0 20px; }
 #rules li { margin-bottom: 4px; }
 #panel:not([data-kind="start"]) .start { display: none; }
 #panel:not([data-kind="over"]) .over { display: none; }
+#board { margin-bottom: 18px; }
+#entry { margin-bottom: 18px; }
+#entry label, #board h2 { display: block; margin: 0 0 8px; font-size: 16px; font-weight: 700; line-height: 1.3; }
+#entry div { display: flex; gap: 8px; }
+#name { flex: 1; width: 0; min-height: 48px; padding: 0 14px; border: 2px solid #5d8a83; border-radius: 12px; background: #0a2221; color: var(--paper); font: inherit; user-select: text; -webkit-user-select: text; }
+#name:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#post { min-height: 48px; padding: 0 18px; border-radius: 12px; background: var(--paper); color: var(--ink); }
+#post:disabled { opacity: .6; }
+#ranks { list-style: none; margin: 0; padding: 0; }
+#ranks li { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto; padding: 4px 10px; border-radius: 8px; font-variant-numeric: tabular-nums; }
+#ranks li span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ranks li span:last-child { font-weight: 700; }
+#ranks .you { background: var(--sun); color: var(--ink); font-weight: 700; }
+#ranks .apart { margin-top: 10px; }
+#standing { margin: 8px 0 0; font-size: 15px; }
+#standing:empty { display: none; }
+#retry { min-height: 44px; margin-top: 8px; padding: 0 18px; border-radius: 12px; background: #1d4a45; color: var(--paper); }
 #share { margin-bottom: 14px; }
 #shot { display: block; width: min(240px, 32vh); aspect-ratio: 1; margin: 0 auto 14px; border-radius: 12px; box-shadow: 0 0 0 2px rgba(244, 247, 242, .25); }
 #send { width: 100%; min-height: 48px; margin-bottom: 8px; border-radius: 12px; background: var(--paper); color: var(--ink); }
@@ -69,8 +86,8 @@ p { margin: 0 0 20px; }
 #shared:empty { display: none; }
 #action { width: 100%; min-height: 52px; border-radius: 12px; background: var(--sun); color: var(--ink); font-size: 18px; }
 #action:hover { background: #ffdb6e; }
-#other { width: 100%; min-height: 48px; margin-top: 8px; border-radius: 12px; background: #1d4a45; color: var(--paper); }
-#other:hover { background: #275c55; }
+#other, #leaders { width: 100%; min-height: 48px; margin-top: 8px; border-radius: 12px; background: #1d4a45; color: var(--paper); }
+#other:hover, #leaders:hover { background: #275c55; }
 /* A daily run shows its date too. Landed always equals the score, so it makes way on a narrow screen. */
 @media (max-width: 480px) { #hud:has(#date:not([hidden])) { gap: 16px; } #hud:has(#date:not([hidden])) div:nth-child(2) { display: none; } }
 @media (max-height: 480px) { #card { width: min(640px, 100%); padding: 18px 22px; } p, #rules, #legend { margin-bottom: 10px; } h1 { font-size: 30px; }
@@ -101,6 +118,17 @@ p { margin: 0 0 20px; }
       <li>Land them before the battery bar runs out.</li>
       <li>Routes cannot cross the red no-fly zones.</li>
     </ul>
+    <section id="board" aria-labelledby="board-title" hidden>
+      <form id="entry" hidden>
+        <label id="entry-label" for="name"></label>
+        <div><input id="name" maxlength="12" placeholder="Your name" autocomplete="nickname" enterkeyhint="send" spellcheck="false">
+        <button id="post">Post score</button></div>
+      </form>
+      <h2 id="board-title"></h2>
+      <ol id="ranks"></ol>
+      <p id="standing" role="status"></p>
+      <button id="retry" type="button" hidden>Try again</button>
+    </section>
     <div id="share" class="over" hidden>
       <img id="shot" alt="">
       <div>
@@ -116,6 +144,7 @@ p { margin: 0 0 20px; }
     </div>
     <button id="action">Start flying</button>
     <button id="other"></button>
+    <button id="leaders">Today's leaderboard</button>
   </div>
 </div>
 <!-- app -->

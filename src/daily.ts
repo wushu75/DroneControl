@@ -3,7 +3,7 @@
 /** Dates are 'YYYY-MM-DD' in UTC, so every player changes over at the same moment. */
 export const today = (now = Date.now()): string => new Date(now).toISOString().slice(0, 10);
 
-const isDay = (value: string): boolean => {
+export const isDay = (value: string): boolean => {
   const time = /^\d{4}-\d\d-\d\d$/.test(value) ? Date.parse(value) : NaN;
   return !Number.isNaN(time) && today(time) === value;
 };
