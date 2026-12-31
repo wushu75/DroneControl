@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Drone Control</title>
-<meta name="claude:search" content="Drone Control, a browser air traffic game in the style of Flight Control. Draw flight paths with a finger or mouse to guide delivery, medical and survey drones to their matching landing pads, while avoiding collisions, red no-fly zones and empty batteries. Top-down view of dark green fields and a river with brightly coloured drones.">
+<title>Sky Jam</title>
+<meta name="claude:search" content="Sky Jam, a browser air traffic game in the style of Flight Control. Draw flight paths with a finger or mouse to guide delivery, medical and survey drones to their matching landing pads, while avoiding collisions, red no-fly zones and empty batteries. Top-down view of dark green fields and a river with brightly coloured drones.">
 <meta name="description" content="Draw each drone a route to its matching pad and keep them apart as the sky fills up. How many can you land?">
-<meta property="og:title" content="Drone Control: can you beat my score?">
+<meta property="og:title" content="Sky Jam: can you beat my score?">
 <meta property="og:description" content="Draw each drone a route to its matching pad and keep them apart as the sky fills up. How many can you land?">
 <meta property="og:type" content="website">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -63,7 +63,7 @@ p { margin: 0 0 20px; }
 </style>
 </head>
 <body>
-<canvas id="sky" aria-label="Drone Control playing field"></canvas>
+<canvas id="sky" aria-label="Sky Jam playing field"></canvas>
 <dl id="hud" hidden>
   <div><dt>Score</dt><dd id="score">0</dd></div>
   <div><dt>Landed</dt><dd id="landed">0</dd></div>
@@ -74,7 +74,7 @@ p { margin: 0 0 20px; }
 <button id="pause" aria-label="Pause" hidden><i></i></button>
 <div id="panel" data-kind="start">
   <div id="card">
-    <h1 id="title">Drone Control</h1>
+    <h1 id="title">Sky Jam</h1>
     <p id="message">Drag from a drone to draw its route, and finish inside the pad that matches it.</p>
     <ul id="legend" class="start">
       <li><canvas data-type="delivery" width="88" height="88"></canvas>Delivery</li>

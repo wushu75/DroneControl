@@ -36,7 +36,7 @@ export class SharePanel {
     if (!game) return;
     paintCard(game, day).toBlob((blob) => {
       if (!blob || this.run !== run) return;
-      this.card = new File([blob], `drone-control-${day ? `daily-${day}-` : ''}${score}.png`, { type: 'image/png' });
+      this.card = new File([blob], `sky-jam-${day ? `daily-${day}-` : ''}${score}.png`, { type: 'image/png' });
       URL.revokeObjectURL(this.cardUrl);
       this.cardUrl = URL.createObjectURL(blob);
       shot.src = save.href = this.cardUrl;

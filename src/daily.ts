@@ -42,6 +42,7 @@ export function dailyRandom(day: string): () => number {
 
 // ---- One attempt per device. A soft lock: clearing the browser's storage lifts it. ---
 
+// Still the game's first name, like the seed above: changing either would reset attempts or alter the day's run.
 const KEY = 'drone-control-daily';
 /** Stands in when storage is blocked, so the lock at least lasts until the page closes. */
 let memory: string | null = null;

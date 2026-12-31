@@ -1,4 +1,4 @@
-# Drone Control
+# Sky Jam
 
 A Flight Control-style air traffic game for the browser, in vanilla TypeScript and HTML Canvas. It has no runtime dependencies.
 

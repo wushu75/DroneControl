@@ -20,7 +20,7 @@ export const challengeLink = ({ score, day }: Result): string =>
 export const plural = (n: number): string => `${n} ${n === 1 ? 'drone' : 'drones'}`;
 
 export const shareText = ({ score, day }: Result): string =>
-  `I landed ${plural(score)} in ${day ? `the Drone Control daily challenge for ${dayName(day)}` : 'Drone Control'}. Can you beat my score?`;
+  `I landed ${plural(score)} in ${day ? `the Sky Jam daily challenge for ${dayName(day)}` : 'Sky Jam'}. Can you beat my score?`;
 
 export const xLink = (run: Result): string =>
   `https://x.com/intent/tweet?${new URLSearchParams({ text: shareText(run), url: challengeLink(run) })}`;

@@ -302,7 +302,7 @@ for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="play.h
     e.preventDefault();
     const frame = document.createElement('iframe');
     frame.src = link.getAttribute('href')!;
-    frame.title = 'Drone Control game';
+    frame.title = 'Sky Jam game';
     frame.addEventListener('load', () => frame.focus());
     frameBox.replaceChildren(frame);
     player.showModal();

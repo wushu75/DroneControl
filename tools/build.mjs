@@ -33,7 +33,7 @@ if (process.argv.includes('--serve')) {
     } catch (err) {
       res.writeHead(500, { 'content-type': 'text/plain' }).end(String(err));
     }
-  }).listen(port, () => console.log(`Drone Control: http://localhost:${port}`));
+  }).listen(port, () => console.log(`Sky Jam: http://localhost:${port}`));
 } else {
   for (const name of Object.keys(PAGES)) await bundle(name);
   console.log('Built dist/index.html and dist/play.html');
