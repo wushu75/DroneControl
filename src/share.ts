@@ -3,7 +3,7 @@ import { dayName } from './daily.ts';
 /** Links and wording for sharing a run. No DOM code, so it can be tested on its own. */
 
 /** Shared links always open the public game, wherever the sender was playing. */
-export const PLAY_URL = 'https://wushu75.github.io/DroneControl/play.html';
+export const PLAY_URL = 'https://playskyjam.com/play.html';
 
 /** A finished run to share. day is the date of a daily challenge, or '' for a regular game. */
 export interface Result { score: number; day: string }
