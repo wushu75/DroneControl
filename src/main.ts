@@ -44,6 +44,7 @@ addEventListener('resize', fit);
 
 // ---- Best score ------------------------------------------------------------
 
+// Still the game's first name: changing the key would wipe players' saved best scores.
 const BEST_KEY = 'drone-control-best';
 let best = 0;
 try {
@@ -102,7 +103,7 @@ function showRegular(kind: 'start' | 'over'): void {
     share.show({ score: game.score, day }, game);
     text('action', 'Fly again');
   } else {
-    text('title', goal ? `Can you beat ${goal}?` : 'Drone Control');
+    text('title', goal ? `Can you beat ${goal}?` : 'Sky Jam');
     text('message', goal ? `A friend landed ${plural(goal)}. ${HOW}` : HOW);
     text('action', goal ? 'Accept challenge' : 'Start flying');
   }

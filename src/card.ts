@@ -48,7 +48,7 @@ export function paintCard(game: Game, day: string): HTMLCanvasElement {
   const site = PLAY_URL.replace(/^https:\/\/|\/play\.html$/g, '');
   // The wide card has less room above the score for the date.
   const top = day && !tall ? 82 : 100;
-  write('Drone Control', PAD, top, 48);
+  write('Sky Jam', PAD, top, 48);
   if (day) write(`Daily, ${dayName(day)}`, PAD, top + 44, 30);
   if (tall) {
     write(String(game.score), PAD - 8, 400, game.score > 99 ? 200 : 260, SUN);
