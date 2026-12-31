@@ -1,0 +1,13 @@
+{
+  "name": "sky-jam-scores",
+  "main": "index.ts",
+  "compatibility_date": "2026-12-01",
+  // Cloudflare makes the DNS record and certificate for this address on the first deploy.
+  "routes": [{ "pattern": "scores.playskyjam.com", "custom_domain": true }],
+  "workers_dev": false,
+  // With no database_id, the first deploy creates the database and later ones keep using it.
+  "d1_databases": [{ "binding": "DB", "database_name": "sky-jam-scores" }],
+  // Posts allowed per IP address each minute.
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "7501", "simple": { "limit": 10, "period": 60 } }],
+  "observability": { "enabled": true }
+}
