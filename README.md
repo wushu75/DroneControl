@@ -25,6 +25,10 @@ When a run ends, the game paints a score card and offers the device's share shee
 
 Titles, descriptions, link previews and the schema.org game data are in the `<head>` of `index.html` and `play.html`. `public/` holds the preview picture (`share.jpg`, 1200x630), the icons, the web app manifest, `robots.txt` and `sitemap.xml`. These name https://playskyjam.com in full, so change them too if the site moves.
 
+## Home screen
+
+Phones can install the game from `public/site.webmanifest`; it opens at `play.html` without browser bars. The game over panel offers this until the player closes the offer or installs. Chrome and other Chromium browsers on Android get an Add button, which needs about 30 seconds on the site first. Safari on iPhone and iPad has no such button, so it gets written steps. There is no offline mode.
+
 ## Daily challenge
 
 `play.html?daily` is the daily challenge. The UTC date seeds the map and the order, type and entry point of every drone, so everyone gets the same run. Arrivals still speed up with the player's own score, as in a regular game, and positions scale to the screen.
@@ -80,6 +84,7 @@ Later deploys keep the secret. Plays can be faked like scores can; each IP addre
 | `src/share.ts` | Challenge links and share wording |
 | `src/card.ts` | The score card picture |
 | `src/share-panel.ts` | Share buttons on the game over panel |
+| `src/install.ts` | The add to home screen offer on the game over panel |
 | `src/board.ts` | Leaderboard limits, name tidying and calls to the Worker |
 | `src/board-panel.ts` | The leaderboard and name form in the game's panel |
 | `src/plays.ts` | Telling the Worker that a run has started |

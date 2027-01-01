@@ -5,6 +5,7 @@ import { clamp } from './geometry.ts';
 import type { Vec } from './geometry.ts';
 import { Game } from './game.ts';
 import { countPlay } from './plays.ts';
+import { InstallHint, keepInstallEvent } from './install.ts';
 import { Renderer, paintLegend } from './render.ts';
 import { SharePanel } from './share-panel.ts';
 import { challengeResult, plural, readChallenge } from './share.ts';
@@ -79,6 +80,8 @@ let overFor = 0;
 let saved = 0;
 const share = new SharePanel(el('share'));
 const board = new BoardPanel(el('board'));
+keepInstallEvent();
+const install = new InstallHint(el('install'));
 
 function show(kind: 'start' | 'paused' | 'over' | 'board'): void {
   panel.dataset.kind = kind;
@@ -86,6 +89,7 @@ function show(kind: 'start' | 'paused' | 'over' | 'board'): void {
   other.hidden = kind === 'paused';
   leaders.hidden = kind !== 'start';
   board.hide();
+  install.show(kind === 'over');
   if (kind === 'paused') {
     text('title', 'Paused');
     text('message', day ? 'Your drones are holding. Leaving now uses up your daily attempt.' : 'Your drones are holding.');

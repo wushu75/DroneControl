@@ -5,6 +5,7 @@ import { dayName, readAttempt, today } from './daily.ts';
 import { clamp, dist } from './geometry.ts';
 import type { Vec } from './geometry.ts';
 import { Game } from './game.ts';
+import { keepInstallEvent } from './install.ts';
 import { makeLayout } from './layout.ts';
 import { FlightPath } from './path.ts';
 import { Renderer, drawDrone } from './render.ts';
@@ -294,6 +295,7 @@ function labelDaily(): void {
 labelDaily();
 document.addEventListener('visibilitychange', labelDaily);
 
+keepInstallEvent();
 const player = find<HTMLDialogElement>('#player');
 const frameBox = find<HTMLElement>('#stage');
 for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="play.html"]')) {
